@@ -25,12 +25,63 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private var localAiBridge: LocalAiBridge? = null
     private var pendingGgufCallbackId: String? = null
+    private var pendingHermesApiKey: String? = null
+    private var pendingHermesCallbackId: String? = null
 
     override fun onResume() {
         super.onResume()
-        val downloadActive = getSharedPreferences("kurd_agent_background", MODE_PRIVATE)
-            .getBoolean("model_download_active", false)
-        if (!downloadActive) stopService(Intent(this, OAuthKeepAliveService::class.java))
+        val prefs = getSharedPreferences("kurd_agent_background", MODE_PRIVATE)
+        val downloadActive = prefs.getBoolean("model_download_active", false)
+        val hermesPrefs = getSharedPreferences("kurd_agent_hermes", MODE_PRIVATE)
+        val hermesActive = hermesPrefs.getBoolean("runtime_active", false)
+        if (!downloadActive && !hermesActive) stopService(Intent(this, OAuthKeepAliveService::class.java))
+        if (hermesActive) {
+            val service = Intent(this, OAuthKeepAliveService::class.java)
+                .putExtra(OAuthKeepAliveService.EXTRA_HERMES_RUNTIME, true)
+            try { startForegroundService(service) } catch (_: Exception) { }
+            hermesPrefs.getString("api_key", null)?.let { key ->
+                localAiBridge?.runTermuxHermesScript("start", key)
+            }
+        }
+    }
+
+    fun setupHermesRuntime(apiKey: String, callbackId: String) {
+        val bridge = localAiBridge
+        if (bridge == null) {
+            window.decorView.post { webView.evaluateJavascript("window.onKurdLocalAiResult('$callbackId',${org.json.JSONObject.quote(org.json.JSONObject().put("ok", false).put("error", "Android bridge ئامادە نییە.").toString())})", null) }
+            return
+        }
+        try {
+            packageManager.getPackageInfo("com.termux", 0)
+        } catch (_: Exception) {
+            bridge.openTermuxInstallPage(callbackId)
+            return
+        }
+        val permission = "com.termux.permission.RUN_COMMAND"
+        if (checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingHermesApiKey = apiKey
+            pendingHermesCallbackId = callbackId
+            requestPermissions(arrayOf(permission), REQUEST_TERMUX_RUN_COMMAND)
+            return
+        }
+        bridge.runTermuxHermesScript("install", apiKey, callbackId)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != REQUEST_TERMUX_RUN_COMMAND) return
+        val key = pendingHermesApiKey
+        val callbackId = pendingHermesCallbackId
+        pendingHermesApiKey = null
+        pendingHermesCallbackId = null
+        if (key == null || callbackId == null) return
+        if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            localAiBridge?.runTermuxHermesScript("install", key, callbackId)
+        } else {
+            val error = org.json.JSONObject().put("ok", false)
+                .put("error", "مۆڵەتی RUN_COMMAND پێویستە. لە Android App settings ـی Kurd Agent مۆڵەتەکە چالاک بکە، هەروەها لە Termux → Settings → Allow external apps چالاک بکە.").toString()
+            webView.evaluateJavascript("window.onKurdLocalAiResult('$callbackId',${org.json.JSONObject.quote(error)})", null)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -159,5 +210,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_GGUF = 8201
+        private const val REQUEST_TERMUX_RUN_COMMAND = 8202
     }
 }

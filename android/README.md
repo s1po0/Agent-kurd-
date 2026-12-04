@@ -25,11 +25,15 @@ Downloading model weights requires internet and sufficient free storage. Once a 
 
 The existing Ollama and OpenAI-compatible provider choices remain available; Ollama's Hugging Face import flow is separate from Android Local AI.
 
-## Use a free Hermes Agent backend
+## Run Hermes locally on the phone
 
-Kurd Agent can connect to a separately running Hermes API Server at `http://127.0.0.1:8642/v1` by default. Configure Hermes with a no-cost model provider first; Kilo Free in Kurd Agent itself is keyless but rate-limited, and Hermes may need its own supported provider configuration. The `API_SERVER_KEY` is a local authentication secret for your own Hermes service, not a paid model API key. Keep it private.
+In Settings → Hermes Agent, tap **Install and start Hermes on this phone**. This uses the official Termux app as an Android-side runtime host (the runtime is not bundled inside Kurd Agent's APK). If Termux is missing, install the official Termux app from F-Droid, open it once, then retry. Grant Kurd Agent's `RUN_COMMAND` permission and enable **Termux → Settings → Allow external apps** when Android/Termux requests it. The current installer supports ARM64 phones only.
 
-Hermes mode uses the Runs API and brings pending approval prompts into Kurd Agent. It requires the server to advertise `run_approval`; the user must also confirm a free provider, approval policy, and sandboxed terminal in Settings and per task. Hermes runtime is not included in this APK. Use a separate verified Hermes host; upstream's Termux guide currently warns that the Android package is broken. Never expose an unauthenticated Hermes API Server publicly.
+The installer adds the signed Hermes **canary** APT channel, installs the official Hermes package and Termux's Ollama package, builds the missing API-server Python dependency in Hermes' bundled environment, downloads `qwen3:1.7b`, configures a local Ollama endpoint, and starts Hermes' API Server on phone loopback. The API key is random and local to this app. This setup has no cloud inference API or paid model key; it needs internet data and several GB of temporary/download storage the first time, and enough phone RAM to run the model. Keep Kurd Agent's ongoing notification enabled so Android is less likely to stop the runtime; Android may still kill background work under memory pressure or battery policies.
+
+Kurd Agent connects to `http://127.0.0.1:8642/v1` and uses Hermes Runs/approval controls. The runtime is isolated in Termux's Android app sandbox, not a container; do not give it access to sensitive shared files. Hermes `approvals.mode: manual` does not mean every generic file write is approval-gated. Pending approvals are surfaced in Kurd Agent where Hermes emits them.
+
+**Upstream caveat:** Hermes' Android/Termux distribution is still described by upstream as unreliable and canary-only. The installer includes a workaround for the currently reported missing API-server dependency, but upstream package or dependency changes can still make setup fail. Inspect the Termux error and `~/.hermes/logs/kurd-agent-gateway.log`; this workflow has not been validated on a physical phone in this workspace. Never expose the API port outside the device.
 
 ## Upgrade-safe signing
 

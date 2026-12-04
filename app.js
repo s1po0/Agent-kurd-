@@ -584,6 +584,30 @@ async function saveModelSettings(modelName = $('#modelSelect').value) {
   $('#apiKey').value=''; $('#apiKey').dataset.clear='false'; $('#keySaved').hidden=!data.has_api_key; $('#clearApiKey').hidden=!data.has_api_key;
   return data;
 }
+$('#setupHermesPhone').addEventListener('click', async () => {
+  const button = $('#setupHermesPhone'); button.disabled = true;
+  try {
+    if (!window.KurdLocalAI) throw new Error('دامەزراندنی Hermes لەم APK ـی Android ـەوە دەکرێت.');
+    const bytes = crypto.getRandomValues(new Uint8Array(24));
+    const apiKey = [...bytes].map(value => value.toString(16).padStart(2, '0')).join('');
+    $('#provider').value = 'hermes-agent'; $('#baseUrl').value = 'http://127.0.0.1:8642/v1';
+    $('#baseUrl').dataset.touched = 'true'; $('#apiKey').value = apiKey; $('#apiKey').dataset.clear = 'false';
+    syncProviderControls();
+    await saveModelSettings('hermes-agent');
+    const result = await callLocalAi('setupHermesRuntime', apiKey);
+    toast(result.message || 'Termux و Hermes دامەزراندنیان دەست پێکرد.');
+  } catch (error) {
+    toast(error.message || 'دامەزراندنی Hermes دەست پێنەکرد.', true);
+  } finally { button.disabled = false; }
+});
+$('#stopHermesPhone').addEventListener('click', async () => {
+  const button = $('#stopHermesPhone'); button.disabled = true;
+  try {
+    const result = await callLocalAi('stopHermesRuntime', '');
+    toast(result.message || 'داواکاریی وەستاندن نێردرا.');
+  } catch (error) { toast(error.message || 'Hermes نەوەستێنرا.', true); }
+  finally { button.disabled = false; }
+});
 $('#searchHf').addEventListener('click', async () => {
   const query=$('#hfSearch').value.trim(); if(query.length<2){toast('بۆ گەڕان لانیکەم دوو پیت بنووسە',true);return;}
   const button=$('#searchHf'), results=$('#hfResults'); button.disabled=true;button.textContent='دەگەڕێت...';results.replaceChildren();

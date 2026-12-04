@@ -48,6 +48,90 @@ class LocalAiBridge(
     }
 
     @JavascriptInterface
+    fun setupHermesRuntime(apiKey: String, callbackId: String) {
+        if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,80}"))) return
+        if (!apiKey.matches(Regex("[A-Fa-f0-9]{48,64}"))) {
+            respond(callbackId, JSONObject().put("ok", false).put("error", "کلیلی ناوخۆیی دروست نییە؛ تکایە دووبارە هەوڵ بدە.").toString())
+            return
+        }
+        activity.runOnUiThread {
+            (activity as? MainActivity)?.setupHermesRuntime(apiKey, callbackId)
+                ?: respond(callbackId, JSONObject().put("ok", false).put("error", "Android runtime bridge بەردەست نییە.").toString())
+        }
+    }
+
+    @JavascriptInterface
+    fun stopHermesRuntime(@Suppress("UNUSED_PARAMETER") unused: String, callbackId: String) {
+        if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,80}"))) return
+        val key = activity.getSharedPreferences("kurd_agent_hermes", Activity.MODE_PRIVATE).getString("api_key", null)
+        if (key.isNullOrBlank()) {
+            respond(callbackId, JSONObject().put("ok", false).put("error", "Hermes runtime setup نەکراوە.").toString())
+            return
+        }
+        runTermuxHermesScript("stop", key, callbackId)
+    }
+
+    fun runTermuxHermesScript(mode: String, apiKey: String, callbackId: String? = null) {
+        if (mode !in setOf("install", "start", "stop") || !apiKey.matches(Regex("[A-Fa-f0-9]{48,64}"))) {
+            callbackId?.let { respond(it, JSONObject().put("ok", false).put("error", "داواکاریی Hermes نادروستە.").toString()) }
+            return
+        }
+        try {
+            val script = activity.assets.open("hermes/termux-runtime.sh").bufferedReader().use { it.readText() }
+            val command = Intent("com.termux.RUN_COMMAND").apply {
+                setClassName("com.termux", "com.termux.app.RunCommandService")
+                putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+                putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-s", "--", mode))
+                putExtra("com.termux.RUN_COMMAND_STDIN", "API_KEY=$apiKey\n$script")
+                putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", mode == "start")
+                if (mode == "install") {
+                    putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
+                    putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL", "Install Kurd Agent Hermes runtime")
+                    putExtra("com.termux.RUN_COMMAND_COMMAND_DESCRIPTION", "Install Hermes Agent and a local model on this phone")
+                }
+            }
+            activity.startService(command)
+            if (mode == "install") {
+                activity.getSharedPreferences("kurd_agent_hermes", Activity.MODE_PRIVATE).edit()
+                    .putBoolean("runtime_active", true).putString("api_key", apiKey).apply()
+                val keepAlive = Intent(activity, OAuthKeepAliveService::class.java)
+                    .putExtra(OAuthKeepAliveService.EXTRA_HERMES_RUNTIME, true)
+                activity.startForegroundService(keepAlive)
+            } else if (mode == "stop") {
+                activity.getSharedPreferences("kurd_agent_hermes", Activity.MODE_PRIVATE).edit()
+                    .putBoolean("runtime_active", false).apply()
+                activity.stopService(Intent(activity, OAuthKeepAliveService::class.java))
+            }
+            callbackId?.let {
+                val message = when (mode) {
+                    "install" -> "Termux کرایەوە؛ دامەزراندنی Hermes و مۆدێلی خۆجێیی لەوێ دەست پێدەکات. تا کۆتایی هاتن چاوەڕێ بکە، پاشان بگەڕێوە بۆ Kurd Agent."
+                    "stop" -> "داواکاریی وەستاندن بۆ Hermes و Ollama نێردرا."
+                    else -> "هەوڵی دەستپێکردنی Hermes لە Termux درا."
+                }
+                respond(it, JSONObject().put("ok", true).put("message", message).toString())
+            }
+        } catch (error: SecurityException) {
+            callbackId?.let { respond(it, JSONObject().put("ok", false)
+                .put("error", "Termux ڕێگەی کارکردنی Kurd Agentی نەدا. لە Termux → Settings → Allow external apps چالاکی بکە و مۆڵەتی RUN_COMMAND بدە.").toString()) }
+        } catch (error: Exception) {
+            callbackId?.let { respond(it, JSONObject().put("ok", false)
+                .put("error", error.message ?: "نەتوانرا پەیوەندی بە Termux بکرێت.").toString()) }
+        }
+    }
+
+    fun openTermuxInstallPage(callbackId: String) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/com.termux/"))
+            activity.startActivity(intent)
+            respond(callbackId, JSONObject().put("ok", false)
+                .put("error", "Termux لەسەر مۆبایلەکەت دابمەزرێنە، بیکەرەوە جارێک، پاشان بگەڕێوە و Hermes setup دووبارە بکە.").toString())
+        } catch (_: Exception) {
+            respond(callbackId, JSONObject().put("ok", false).put("error", "Termux پێویستە و لە مۆبایلەکەت دانەمەزراوە.").toString())
+        }
+    }
+
+    @JavascriptInterface
     fun setModelDownloadActive(active: Boolean) {
         activity.getSharedPreferences("kurd_agent_background", Activity.MODE_PRIVATE)
             .edit().putBoolean("model_download_active", active).apply()
