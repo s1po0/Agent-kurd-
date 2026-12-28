@@ -26,7 +26,9 @@ android {
     buildFeatures { buildConfig = true }
 
     defaultConfig {
-        applicationId = "com.kurdagent.app"
+        // Use Termux's app id so its signed bootstrap binaries resolve their compiled-in $PREFIX.
+        // This is a headless Termux runtime fork; it is not compatible alongside official Termux.
+        applicationId = "com.termux"
         buildConfigField("String", "HF_OAUTH_CLIENT_ID", "\"$hfOAuthClientId\"")
         minSdk = 26
         targetSdk = 28

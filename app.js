@@ -617,6 +617,7 @@ $('#setupHermesPhone').addEventListener('click', async () => {
     $('#baseUrl').dataset.touched = 'true'; $('#apiKey').value = apiKey; $('#apiKey').dataset.clear = 'false';
     syncProviderControls();
     await saveModelSettings('hermes-agent');
+    $('#hermesRuntimeStatus').textContent = 'بنەمای embedded لەناو ئەپ ئامادە دەکرێت؛ چاوەڕێ بکە...';
     const result = await callLocalAi('setupHermesRuntime', apiKey);
     $('#hermesRuntimeStatus').textContent = 'دامەزراندن لە background بەردەوامە؛ چەند خولەک پاشان دۆخ بپشکنە.';
     toast(result.message || 'runtime دامەزراندنی لە background دەستی پێکرد.');

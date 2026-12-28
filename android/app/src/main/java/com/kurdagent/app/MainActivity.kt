@@ -1,7 +1,6 @@
 package com.kurdagent.app
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -26,9 +25,6 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private var localAiBridge: LocalAiBridge? = null
     private var pendingGgufCallbackId: String? = null
-    private var pendingHermesApiKey: String? = null
-    private var pendingHermesCallbackId: String? = null
-    private var awaitingHermesPermissionSettings = false
 
     override fun onResume() {
         super.onResume()
@@ -45,20 +41,6 @@ class MainActivity : Activity() {
                 localAiBridge?.runTermuxHermesScript("start", key)
             }
         }
-        if (awaitingHermesPermissionSettings) {
-            awaitingHermesPermissionSettings = false
-            val key = pendingHermesApiKey
-            val callbackId = pendingHermesCallbackId
-            pendingHermesApiKey = null
-            pendingHermesCallbackId = null
-            if (key != null && callbackId != null) {
-                if (checkSelfPermission("com.termux.permission.RUN_COMMAND") == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                    localAiBridge?.runTermuxHermesScript("install", key, callbackId)
-                } else {
-                    reportHermesPermissionError(callbackId, "مۆڵەتی RUN_COMMAND هێشتا چالاک نەکراوە. App info ـی Kurd Agent → Permissions → Additional permissions بپشکنە؛ هەروەها لە Termux → Settings → Allow external apps چالاک بکە.")
-                }
-            }
-        }
     }
 
     fun setupHermesRuntime(apiKey: String, callbackId: String) {
@@ -67,69 +49,7 @@ class MainActivity : Activity() {
             window.decorView.post { webView.evaluateJavascript("window.onKurdLocalAiResult('$callbackId',${org.json.JSONObject.quote(org.json.JSONObject().put("ok", false).put("error", "Android bridge ئامادە نییە.").toString())})", null) }
             return
         }
-        try {
-            packageManager.getPackageInfo("com.termux", 0)
-        } catch (_: Exception) {
-            bridge.openTermuxInstallPage(callbackId)
-            return
-        }
-        val permission = "com.termux.permission.RUN_COMMAND"
-        if (checkSelfPermission(permission) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            pendingHermesApiKey = apiKey
-            pendingHermesCallbackId = callbackId
-            requestPermissions(arrayOf(permission), REQUEST_TERMUX_RUN_COMMAND)
-            return
-        }
         bridge.runTermuxHermesScript("install", apiKey, callbackId)
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode != REQUEST_TERMUX_RUN_COMMAND) return
-        val key = pendingHermesApiKey
-        val callbackId = pendingHermesCallbackId
-        if (key == null || callbackId == null) return
-        if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            pendingHermesApiKey = null
-            pendingHermesCallbackId = null
-            localAiBridge?.runTermuxHermesScript("install", key, callbackId)
-        } else {
-            showHermesPermissionHelp()
-        }
-    }
-
-    private fun showHermesPermissionHelp() {
-        val message = "Android لە هەندێک ئامێر داوای مۆڵەت نیشان نادات. لە App info ـی Kurd Agent → Permissions → Additional permissions، مۆڵەتی Run commands in Termux environment چالاک بکە. هەروەها لە Termux → Settings → Allow external apps چالاک بێت.\n\nئەگەر مۆڵەتەکە لە لیستدا نەبوو، لە کۆمپیوتەرەکەت بە ADB ئەم فرمانە جێبەجێ بکە:\nadb shell pm grant com.kurdagent.app com.termux.permission.RUN_COMMAND"
-        AlertDialog.Builder(this)
-            .setTitle("مۆڵەتی Termux پێویستە")
-            .setMessage(message)
-            .setPositiveButton("کردنەوەی App settings") { _, _ ->
-                awaitingHermesPermissionSettings = true
-                try {
-                    startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.parse("package:$packageName")
-                    })
-                } catch (_: Exception) {
-                    awaitingHermesPermissionSettings = false
-                    pendingHermesCallbackId?.let { callbackId ->
-                        pendingHermesApiKey = null
-                        pendingHermesCallbackId = null
-                        reportHermesPermissionError(callbackId, message)
-                    }
-                }
-            }
-            .setNegativeButton("دواتر") { _, _ ->
-                val callbackId = pendingHermesCallbackId
-                pendingHermesApiKey = null
-                pendingHermesCallbackId = null
-                if (callbackId != null) reportHermesPermissionError(callbackId, "مۆڵەتی RUN_COMMAND پێویستە بۆ بەردەوامبوونی دامەزراندنی runtime.")
-            }
-            .show()
-    }
-
-    private fun reportHermesPermissionError(callbackId: String, message: String) {
-        val error = org.json.JSONObject().put("ok", false).put("error", message).toString()
-        webView.evaluateJavascript("window.onKurdLocalAiResult('$callbackId',${org.json.JSONObject.quote(error)})", null)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -258,6 +178,5 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_GGUF = 8201
-        private const val REQUEST_TERMUX_RUN_COMMAND = 8202
     }
 }

@@ -39,6 +39,12 @@ jobs:
           test -d "$ANDROID_HOME/build-tools/37.0.0"
           echo "Using preinstalled Android 17 SDK at $ANDROID_HOME"
 
+      - name: Download and verify embedded Termux bootstrap
+        run: |
+          mkdir -p android/app/src/main/assets/embedded-termux
+          curl --fail --location --retry 3 'https://github.com/termux/termux-packages/releases/download/bootstrap-2026.11.15-r1%2Bapt.android-7/bootstrap-aarch64.zip' --output android/app/src/main/assets/embedded-termux/bootstrap-aarch64.zip
+          echo "388acf91cc247e7062d80cd8aa791fe72f360515fb78dc54ff45742120facae7  android/app/src/main/assets/embedded-termux/bootstrap-aarch64.zip" | sha256sum --check
+
       - name: Download and verify on-device inference engine
         run: |
           mkdir -p android/app/libs
@@ -107,6 +113,8 @@ jobs:
         run: |
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/www/server.py'
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/www/index.html'
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/embedded-termux/bootstrap-aarch64.zip'
+          unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/embedded-termux/NOTICE.txt'
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4

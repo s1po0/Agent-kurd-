@@ -1,0 +1,7 @@
+Kurd Agent includes the Termux ARM64 bootstrap archive from termux/termux-packages.
+
+Upstream release: bootstrap-2026.11.15-r1+apt.android-7
+Source: https://github.com/termux/termux-packages/releases/tag/bootstrap-2026.11.15-r1%2Bapt.android-7
+SHA-256: 388acf91cc247e7062d80cd8aa791fe72f360515fb78dc54ff45742120facae7
+
+The bootstrap is a collection of open-source packages. Package-specific copyright and license notices are installed under the embedded prefix at usr/share/doc/*/copyright and usr/share/licenses when provided by upstream. The corresponding package sources and licensing information are published by https://github.com/termux/termux-packages. Kurd Agent does not include the Termux terminal UI application; it uses the bootstrap as a headless local runtime.
