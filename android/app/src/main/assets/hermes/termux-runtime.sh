@@ -12,6 +12,10 @@ HERMES_PYTHON="$HERMES_ROOT/venv/bin/python"
 HERMES_UV="$HERMES_ROOT/tools/uv/data/data/com.termux/files/usr/bin/uv"
 MODEL="qwen3:1.7b"
 
+mkdir -p "$HERMES_HOME/logs"
+chmod 700 "$HERMES_HOME"
+exec >>"$HERMES_HOME/logs/kurd-agent-runtime.log" 2>&1
+
 fail() { echo "KURD_AGENT_HERMES_ERROR: $*" >&2; exit 1; }
 [[ "$(uname -m)" == "aarch64" ]] || fail "Hermes Termux runtime currently supports ARM64 phones only."
 
@@ -64,7 +68,7 @@ fi
 [[ "$MODE" == "install" ]] || fail "Unknown runtime command."
 [[ "$API_KEY" =~ ^[A-Fa-f0-9]{48,64}$ ]] || fail "Invalid generated API key. Restart setup from Kurd Agent."
 
-printf '\nKurd Agent: installing the phone-local Hermes runtime. Keep this Termux window open.\n'
+printf '\nKurd Agent: preparing the phone-local runtime in the background.\n'
 pkg update -y
 pkg install -y curl gnupg clang make pkg-config ollama
 mkdir -p "$PREFIX/etc/apt/keyrings" "$PREFIX/etc/apt/sources.list.d"

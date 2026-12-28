@@ -17,6 +17,8 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import java.util.concurrent.Executors
 
 /** JavaScript bridge for genuine on-device GGUF inference. Model files remain in app-private storage. */
@@ -71,6 +73,33 @@ class LocalAiBridge(
         runTermuxHermesScript("stop", key, callbackId)
     }
 
+    @JavascriptInterface
+    fun checkHermesRuntime(@Suppress("UNUSED_PARAMETER") unused: String, callbackId: String) {
+        if (!callbackId.matches(Regex("[A-Za-z0-9_-]{1,80}"))) return
+        worker.execute {
+            val key = activity.getSharedPreferences("kurd_agent_hermes", Activity.MODE_PRIVATE).getString("api_key", null)
+            if (key.isNullOrBlank()) {
+                respond(callbackId, JSONObject().put("ok", true).put("running", false).toString())
+                return@execute
+            }
+            var connection: HttpURLConnection? = null
+            val running = try {
+                connection = (URL("http://127.0.0.1:8642/health").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 1500
+                    readTimeout = 1500
+                    setRequestProperty("Authorization", "Bearer $key")
+                }
+                connection.responseCode in 200..299
+            } catch (_: Exception) {
+                false
+            } finally {
+                connection?.disconnect()
+            }
+            respond(callbackId, JSONObject().put("ok", true).put("running", running).toString())
+        }
+    }
+
     fun runTermuxHermesScript(mode: String, apiKey: String, callbackId: String? = null) {
         if (mode !in setOf("install", "start", "stop") || !apiKey.matches(Regex("[A-Fa-f0-9]{48,64}"))) {
             callbackId?.let { respond(it, JSONObject().put("ok", false).put("error", "داواکاریی Hermes نادروستە.").toString()) }
@@ -84,7 +113,8 @@ class LocalAiBridge(
                 putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-s", "--", mode))
                 putExtra("com.termux.RUN_COMMAND_STDIN", "API_KEY=$apiKey\n$script")
                 putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home")
-                putExtra("com.termux.RUN_COMMAND_BACKGROUND", mode == "start")
+                // Keep Termux as a headless runtime host; do not open its terminal during normal use.
+                putExtra("com.termux.RUN_COMMAND_BACKGROUND", true)
                 if (mode == "install") {
                     putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0")
                     putExtra("com.termux.RUN_COMMAND_COMMAND_LABEL", "Install Kurd Agent Hermes runtime")
@@ -105,9 +135,9 @@ class LocalAiBridge(
             }
             callbackId?.let {
                 val message = when (mode) {
-                    "install" -> "Termux کرایەوە؛ دامەزراندنی Hermes و مۆدێلی خۆجێیی لەوێ دەست پێدەکات. تا کۆتایی هاتن چاوەڕێ بکە، پاشان بگەڕێوە بۆ Kurd Agent."
-                    "stop" -> "داواکاریی وەستاندن بۆ Hermes و Ollama نێردرا."
-                    else -> "هەوڵی دەستپێکردنی Hermes لە Termux درا."
+                    "install" -> "دامەزراندنی runtime لە background دەستی پێکرد؛ Kurd Agent وەک UI دەمێنێتەوە. یەکەم جار دەتوانێت چەند خولەک بخایەنێت."
+                    "stop" -> "داواکاریی وەستاندن بۆ runtime نێردرا."
+                    else -> "داواکاریی دەستپێکردنی runtime لە background نێردرا."
                 }
                 respond(it, JSONObject().put("ok", true).put("message", message).toString())
             }

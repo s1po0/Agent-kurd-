@@ -236,6 +236,7 @@ $('#provider').addEventListener('change', () => {
     }
   }
   syncProviderControls(); previousProvider = provider;
+  if (provider === 'hermes-agent') refreshHermesRuntimeStatus();
 });
 $('#baseUrl').addEventListener('input', () => {$('#baseUrl').dataset.touched='true';});
 async function loadSettings() {
@@ -250,7 +251,29 @@ async function loadSettings() {
     populateModels(data.models || [], data.model || '');
     syncProviderControls();
     await refreshLocalAiStatus();
+    await refreshHermesRuntimeStatus();
   } catch { /* status check below will show service state */ }
+}
+async function refreshHermesRuntimeStatus() {
+  const status = $('#hermesRuntimeStatus');
+  if (!status) return;
+  if ($('#provider').value !== 'hermes-agent') {
+    status.textContent = 'بۆ پشکنینی دۆخ، سەرچاوەی Hermes هەڵبژێرە.';
+    return;
+  }
+  if (!window.KurdLocalAI) {
+    status.textContent = 'پشکنینی runtime تەنها لە APK ـی Android بەردەستە.';
+    return;
+  }
+  status.textContent = 'دۆخی runtime پشکنین دەکرێت...';
+  try {
+    const result = await callLocalAi('checkHermesRuntime', '');
+    status.textContent = result.running
+      ? 'Runtime چالاکە و لە Kurd Agent بەردەستە.'
+      : 'Runtime وەستاوە یان هێشتا ئامادە نییە؛ Install and start بکە و دووبارە بپشکنە.';
+  } catch (error) {
+    status.textContent = `پشکنینی runtime سەرکەوتوو نەبوو: ${error.message}`;
+  }
 }
 function populateModels(models, selected = '') {
   const select = $('#modelSelect'); select.replaceChildren();
@@ -595,7 +618,8 @@ $('#setupHermesPhone').addEventListener('click', async () => {
     syncProviderControls();
     await saveModelSettings('hermes-agent');
     const result = await callLocalAi('setupHermesRuntime', apiKey);
-    toast(result.message || 'Termux و Hermes دامەزراندنیان دەست پێکرد.');
+    $('#hermesRuntimeStatus').textContent = 'دامەزراندن لە background بەردەوامە؛ چەند خولەک پاشان دۆخ بپشکنە.';
+    toast(result.message || 'runtime دامەزراندنی لە background دەستی پێکرد.');
   } catch (error) {
     toast(error.message || 'دامەزراندنی Hermes دەست پێنەکرد.', true);
   } finally { button.disabled = false; }
@@ -604,6 +628,7 @@ $('#stopHermesPhone').addEventListener('click', async () => {
   const button = $('#stopHermesPhone'); button.disabled = true;
   try {
     const result = await callLocalAi('stopHermesRuntime', '');
+    $('#hermesRuntimeStatus').textContent = 'داواکاریی وەستاندن نێردرا.';
     toast(result.message || 'داواکاریی وەستاندن نێردرا.');
   } catch (error) { toast(error.message || 'Hermes نەوەستێنرا.', true); }
   finally { button.disabled = false; }

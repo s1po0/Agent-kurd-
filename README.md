@@ -47,11 +47,11 @@ HOST=127.0.0.1 python3 server.py
 
 ## Hermes Agent لەسەر Android
 
-لە **ڕێکخستن → Hermes Agent** دوگمەی **دامەزراندن و چالاککردنی Hermes لەم مۆبایلەدا** بەکاربهێنە. ئەپەکە بەهۆی Termux ـەوە Hermes و Ollama لە هەمان مۆبایل ڕادەکات؛ ئەگەر Termux نییە، لە پەڕەی فەرمی F-Droid دایبمەزرێنە، جارێک بیکەرەوە و بگەڕێوە. Termux → Settings → Allow external apps چالاک بکە و مۆڵەتی `RUN_COMMAND` بدە. لەم وەشانەدا ARM64 پێویستە.
+لە **ڕێکخستن → Hermes Agent** دوگمەی **دامەزراندن و دەستپێکردنی runtime لەم مۆبایلەدا** بەکاربهێنە. Kurd Agent فەرمانی دامەزراندن/دەستپێکردن بە background بۆ Termux دەنێرێت؛ بۆ setup و بەکارهێنانی ئاسایی پێویست ناکات بچیتە Termux Terminal. Termux ـی جیاواز هێشتا host ـی runtime ـە—Hermes/Ollama **لەناو APK ـدا bundled نین**. ئەگەر Termux نییە، لە پەڕەی فەرمی F-Droid دایبمەزرێنە، جارێک بیکەرەوە و بگەڕێوە. Termux → Settings → Allow external apps چالاک بکە و مۆڵەتی `RUN_COMMAND` بدە. لەم وەشانەدا ARM64 پێویستە.
 
 دامەزراندن مۆدێلی خۆجێیی `qwen3:1.7b` لە Ollama دەهێنێت و Hermes API Server لە `http://127.0.0.1:8642/v1` دەستپێدەکات. کلیلی API خۆکارانە دروست و local پاشەکەوت دەکرێت؛ هیچ provider ـی cloud یان کلیلی API ـی پارەدان بەکارناهێنرێت. بۆ یەکەم جار ئینتەرنێت، چەند GB شوێنی بەتاڵ، و RAM ـی پێویستە.
 
-ئەم runtime ـە بە شێوەی ناوخۆ لە Termux ـی Android کار دەکات؛ **لەناو APK ـدا bundled نییە** و بەشێک لە دامەزراندن Termux ـی جیاواز دەخوازێت. ئەپەکە دەستپێکردنەوەی runtime لە کاتی کردنەوەی بەرنامەکە هەوڵ دەدات. upstream هێشتا Termux ـی بە canary و ناپایداری وەسف دەکات؛ installer ـەکە workaround بۆ dependency ـی API server هەیە، بەڵام تاقیکردنەوەی مۆبایلی ڕاستەقینە لەم workspace ـەدا نەکراوە.
+ئەم runtime ـە بە شێوەی ناوخۆ لە Termux ـی Android کار دەکات؛ **لەناو APK ـدا bundled نییە** و Termux ـی جیاواز دەخوازێت. Kurd Agent UI ـەکەیە و دۆخی runtime لە Settings پشکنین دەکرێت. output ـی سکریپتی Kurd Agent لە `~/.hermes/logs/kurd-agent-runtime.log` و log ـی gateway لە `~/.hermes/logs/kurd-agent-gateway.log` هەڵدەگیرێت. ئەگەر runtime ناکاراکرێت، بڕوانە `android/README.md` بۆ troubleshooting. upstream هێشتا Termux ـی بە canary و ناپایداری وەسف دەکات؛ installer ـەکە workaround بۆ dependency ـی API server هەیە، بەڵام تاقیکردنەوەی مۆبایلی ڕاستەقینە لەم workspace ـەدا نەکراوە.
 
 Hermes approval ـەکانی pending لە Kurd Agent دەرکەون، بەڵام Hermes پێش هەر نووسینێکی generic فایل داوای approval ناکات. Termux sandbox ـی خۆیەتی، container نییە؛ فایلە هەستیارەکانت هاوبەش مەکە.
 
