@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "KurdAgentAndroid"
-include(":app")
+include(":app", ":offline")

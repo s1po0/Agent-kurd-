@@ -89,7 +89,7 @@ jobs:
             attempt_log="$RUNNER_TEMP/gradle-attempt-$attempt.log"
             extra_args=()
             if [ "$attempt" -gt 1 ]; then extra_args+=(--refresh-dependencies); fi
-            gradle --no-daemon --stacktrace --console=plain "${extra_args[@]}" :app:assembleDebug 2>&1 | tee "$attempt_log"
+            gradle --no-daemon --stacktrace --console=plain "${extra_args[@]}" :app:assembleDebug :offline:assembleDebug 2>&1 | tee "$attempt_log"
             result=${PIPESTATUS[0]}
             cat "$attempt_log" >> "$build_log"
             if [ "$result" -eq 0 ]; then break; fi
@@ -115,11 +115,25 @@ jobs:
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/www/index.html'
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/embedded-termux/bootstrap-aarch64.zip'
           unzip -l android/app/build/outputs/apk/debug/app-debug.apk | grep -q 'assets/embedded-termux/NOTICE.txt'
+          offline_apk=android/offline/build/outputs/apk/debug/offline-debug.apk
+          test -s "$offline_apk"
+          if "$ANDROID_HOME/build-tools/37.0.0/aapt" dump permissions "$offline_apk" | grep -q 'android.permission.INTERNET'; then
+            echo "::error::Kurd Offline APK unexpectedly declares INTERNET permission"
+            exit 1
+          fi
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Kurd-Agent-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish separate offline AI app APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kurd-Offline-Agent-APK
+          path: android/offline/build/outputs/apk/debug/offline-debug.apk
           if-no-files-found: error
           retention-days: 14
