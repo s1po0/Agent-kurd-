@@ -8,13 +8,14 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.provider.OpenableColumns
-import android.system.StatFs
 import android.view.Gravity
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -103,7 +104,7 @@ class OfflineMainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        conversationScroll.addView(conversationView, ScrollView.LayoutParams(-1, -2))
+        conversationScroll.addView(conversationView, FrameLayout.LayoutParams(-1, -2))
         addMessage("assistant", "سڵاو! ئەمە مۆدێلێکی ناوخۆیە. یەکەم جار فایلێکی GGUF هێنە و باریکە؛ دوای ئەوە گفتوگۆکان لەسەر مۆبایلەکەت دەچنە پێش. ئەم وەشانە ئینتەرنێت، API key یان پارەدان بەکارناهێنێت.")
         root.addView(conversationScroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
